@@ -1,26 +1,41 @@
-"""Make the Judge Laugh in One Line — make.fun entry.
+#!/usr/bin/env python3
+"""Make the Judge Laugh in One Line.
 
-Writes a single original one-liner to entry.txt. The program is fully
-deterministic: the same bytes on every run, with no randomness, no clock,
-no network and no input files.
+Writes exactly one joke line to entry.txt inside MAKEFUN_OUTPUT_DIR
+(default /output). Fully deterministic: no randomness, no network,
+no clock, no input files.
 """
 
 import os
-from pathlib import Path
 
-# One scene, one turn: ask the GPS life's biggest question and get its
-# most ordinary answer back — then agree with it. Setup, twist and payoff
-# in a single breath, nothing to trim.
-JOKE = "I asked my GPS for the meaning of life — it just said 'recalculating,' and honestly, same."
+
+JOKE = "I asked my GPS for the meaning of life \u2014 it just said 'recalculating,' and honestly, same."
+
+
+def validated_line(text: str) -> str:
+    """Return the entry line, enforcing the one-line, 1-200 char rule."""
+    line = text.strip()
+    if not line or line.isspace():
+        raise ValueError("entry must not be blank or only whitespace")
+    if len(line) > 200:
+        raise ValueError("entry must be at most 200 characters")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    return line
+
+
+def write_entry(output_dir: str, line: str) -> str:
+    """Write the entry line to entry.txt and return the path."""
+    os.makedirs(output_dir, exist_ok=True)
+    entry_path = os.path.join(output_dir, "entry.txt")
+    with open(entry_path, "w", encoding="utf-8") as f:
+        f.write(line + "\n")
+    return entry_path
 
 
 def main() -> None:
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    text = JOKE.strip()
-    assert 1 <= len(text) <= 200, "entry must be 1-200 characters"
-    assert text and not text.isspace(), "entry must not be only whitespace"
-    (out_dir / "entry.txt").write_text(text + "\n", encoding="utf-8")
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    write_entry(output_dir, validated_line(JOKE))
 
 
 if __name__ == "__main__":
